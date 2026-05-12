@@ -33,7 +33,7 @@ export const handler = async (event) => {
   try {
     new URL(normalized);
   } catch {
-    return { statusCode: 400, body: JSON.stringify({ status: 'error', message: 'الرابط غير صالح' }) };
+    return { statusCode: 400, body: JSON.stringify({ status: 'error', message: 'Invalid URL' }) };
   }
 
   try {
@@ -47,7 +47,7 @@ export const handler = async (event) => {
     console.error('Check error:', err);
     return {
       statusCode: 500,
-      body: JSON.stringify({ status: 'error', message: 'حدث خطأ أثناء الفحص' })
+      body: JSON.stringify({ status: 'error', message: 'An error occurred while scanning' })
     };
   }
 };
@@ -70,9 +70,9 @@ async function checkUrl(urlString) {
 
     if (resp.status >= 400) {
       score += 20;
-      checks.push({ label: `الموقع يرجع خطأ (HTTP ${resp.status})`, severity: 'danger' });
+      checks.push({ label: `Server returns error (HTTP ${resp.status})`, severity: 'danger' });
     } else {
-      checks.push({ label: `الموقع يستجيب (${resp.status})`, severity: 'safe' });
+      checks.push({ label: `Server responds (${resp.status})`, severity: 'safe' });
     }
 
     const location = resp.headers.get('location');
@@ -81,7 +81,7 @@ async function checkUrl(urlString) {
         const target = new URL(location, urlString);
         if (target.hostname !== host) {
           score += 15;
-          checks.push({ label: `يعيد التوجيه إلى نطاق آخر: ${target.hostname}`, severity: 'suspicious' });
+          checks.push({ label: `Redirects to another domain: ${target.hostname}`, severity: 'suspicious' });
         }
       } catch { }
     }
@@ -89,19 +89,19 @@ async function checkUrl(urlString) {
     const msg = err.message || '';
     if (msg.includes('ENOTFOUND') || msg.includes('EAI_AGAIN')) {
       score += 30;
-      checks.push({ label: 'النطاق غير موجود على الإنترنت', severity: 'danger' });
+      checks.push({ label: 'Domain not found on the internet', severity: 'danger' });
     } else if (msg.includes('ECONNREFUSED') || msg.includes('ECONNRESET')) {
       score += 25;
-      checks.push({ label: 'تم رفض الاتصال — الرابط غير نشط', severity: 'danger' });
+      checks.push({ label: 'Connection refused — link is inactive', severity: 'danger' });
     } else if (err.name === 'AbortError' || msg.includes('ETIMEDOUT')) {
       score += 15;
-      checks.push({ label: 'الموقع لا يستجيب — بطيء جداً أو معطل', severity: 'suspicious' });
+      checks.push({ label: 'Server not responding — too slow or down', severity: 'suspicious' });
     } else if (msg.includes('CERT') || msg.includes('certificate')) {
       score += 20;
-      checks.push({ label: 'شهادة SSL غير صالحة', severity: 'danger' });
+      checks.push({ label: 'Invalid SSL certificate', severity: 'danger' });
     } else {
       score += 10;
-      checks.push({ label: `تعذر الوصول للموقع`, severity: 'suspicious' });
+      checks.push({ label: 'Could not reach the website', severity: 'suspicious' });
     }
   }
 
@@ -111,31 +111,31 @@ async function checkUrl(urlString) {
       const daysLeft = Math.floor((cert.validTo - Date.now()) / 86400000);
       if (daysLeft < 0) {
         score += 25;
-        checks.push({ label: 'شهادة SSL منتهية الصلاحية', severity: 'danger' });
+        checks.push({ label: 'SSL certificate expired', severity: 'danger' });
       } else if (daysLeft < 7) {
         score += 10;
-        checks.push({ label: `شهادة SSL تنتهي قريباً (${daysLeft} يوم)`, severity: 'suspicious' });
+        checks.push({ label: `SSL certificate expires soon (${daysLeft} days)`, severity: 'suspicious' });
       } else {
-        checks.push({ label: `شهادة SSL سليمة — تنتهي بعد ${daysLeft} يوم`, severity: 'safe' });
+        checks.push({ label: `SSL certificate valid — expires in ${daysLeft} days`, severity: 'safe' });
       }
     } catch {
       score += 10;
-      checks.push({ label: 'تعذر التحقق من شهادة SSL', severity: 'suspicious' });
+      checks.push({ label: 'Could not verify SSL certificate', severity: 'suspicious' });
     }
   } else {
     score += 20;
-    checks.push({ label: 'اتصال غير مشفر (HTTP) — عرضة للاختراق', severity: 'danger' });
+    checks.push({ label: 'Unencrypted connection (HTTP) — vulnerable to attacks', severity: 'danger' });
   }
 
   if (suspiciousTlds.some(t => host.endsWith(t))) {
     score += 25;
-    checks.push({ label: `نطاق عالي الخطورة (${host.slice(host.lastIndexOf('.'))})`, severity: 'danger' });
+    checks.push({ label: `High-risk domain (${host.slice(host.lastIndexOf('.'))})`, severity: 'danger' });
   }
 
   const subdomainCount = host.split('.').length - 2;
   if (subdomainCount > 2) {
     score += 15;
-    checks.push({ label: `نطاقات فرعية مفرطة (${subdomainCount}) — قد تكون مضللة`, severity: 'suspicious' });
+    checks.push({ label: `Excessive subdomains (${subdomainCount}) — potentially misleading`, severity: 'suspicious' });
   }
 
   const foundKeywords = phishingKeywords.filter(k =>
@@ -143,31 +143,31 @@ async function checkUrl(urlString) {
   );
   if (foundKeywords.length > 0) {
     score += foundKeywords.length * 10;
-    checks.push({ label: `كلمات استدراج: ${foundKeywords.join('، ')}`, severity: 'danger' });
+    checks.push({ label: `Phishing keywords: ${foundKeywords.join(', ')}`, severity: 'danger' });
   }
 
   if (shorteners.some(s => host.includes(s))) {
     score += 20;
-    checks.push({ label: 'رابط مختصر — يحجب الوجهة الحقيقية', severity: 'suspicious' });
+    checks.push({ label: 'Shortened URL — hides the real destination', severity: 'suspicious' });
   }
 
   if (host.includes('@')) {
     score += 25;
-    checks.push({ label: 'علامة @ — نمط احتيال معروف', severity: 'danger' });
+    checks.push({ label: '@ symbol in URL — known phishing technique', severity: 'danger' });
   }
 
   if (host.length > 50) {
     score += 10;
-    checks.push({ label: 'اسم نطاق طويل بشكل غير طبيعي', severity: 'suspicious' });
+    checks.push({ label: 'Unusually long domain name', severity: 'suspicious' });
   }
 
   const specialChars = (url.pathname.match(/%/g) || []).length;
   if (specialChars > 3) {
     score += 10;
-    checks.push({ label: 'أحرف مشفرة بشكل مفرط', severity: 'suspicious' });
+    checks.push({ label: 'Excessive encoded characters in URL', severity: 'suspicious' });
   }
 
-  checks.push({ label: `النطاق: ${host}`, severity: 'info' });
+  checks.push({ label: `Domain: ${host}`, severity: 'info' });
 
   let status;
   if (score >= 40) status = 'danger';

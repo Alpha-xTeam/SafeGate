@@ -13,11 +13,11 @@ const examples = [
 ]
 
 const icons = { safe: '🛡️', suspicious: '⚠️', danger: '🚫' }
-const labels = { safe: 'آمن', suspicious: 'مشبوه', danger: 'خطر' }
+const labels = { safe: 'Safe', suspicious: 'Suspicious', danger: 'Dangerous' }
 const descs = {
-  safe: 'يبدو هذا الرابط آمناً. لم نجد أي مؤشرات خطر واضحة.',
-  suspicious: 'هذا الرابط يحتوي على مؤشرات تستدعي الحذر. تحقق جيداً قبل المتابعة.',
-  danger: 'هذا الرابط يظهر علامات خطر واضحة. لا يُنصح بفتحه تحت أي ظرف.'
+  safe: 'This link appears safe. No security threats detected.',
+  suspicious: 'This link shows warning signs. Proceed with caution.',
+  danger: 'This link is dangerous. Do not open it under any circumstances.'
 }
 
 const segments = ['safe', 'suspicious', 'danger']
@@ -31,7 +31,7 @@ function App() {
   const handleCheck = async () => {
     const trimmed = url.trim()
     if (!trimmed) {
-      setError('الرجاء إدخال رابط للفحص')
+      setError('Please enter a URL to scan')
       return
     }
 
@@ -58,7 +58,7 @@ function App() {
         setResult(res)
       }
     } catch {
-      setError('تعذر الاتصال بخادم الفحص. حاول مرة أخرى لاحقاً.')
+      setError('Could not connect to the scan server. Please try again later.')
     }
     setLoading(false)
   }
@@ -71,30 +71,24 @@ function App() {
         <div className="topbar-brand">
           <svg className="topbar-icon" viewBox="0 0 100 100" fill="none">
             <path d="M50 5L12 22v22c0 28 16 45 38 51 22-6 38-23 38-51V22L50 5z" fill="currentColor" />
-            <path d="M50 12L20 26v18c0 23 12 37 30 43 18-6 30-20 30-43V26L50 12z" fill="#0d0703" />
+            <path d="M50 12L20 26v18c0 23 12 37 30 43 18-6 30-20 30-43V26L50 12z" fill="#0a0a0b" />
             <path d="M38 48l8 8 16-16" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="topbar-name">SafeGate</span>
         </div>
-        <span className="topbar-tag">مدقق روابط</span>
+        <span className="topbar-tag">URL Scanner</span>
       </div>
 
       <div className="hero">
-        <div className="hero-badge">
-          <span className="hero-badge-dot" />
-          فحص فوري · لا يُخزّن
-        </div>
         <h1 className="hero-title">
-          حلل أي رابط <em>قبل أن تفتحه</em>
+          Check any link <span>before you open it</span>
         </h1>
         <p className="hero-desc">
-          افحص الروابط واكتشف الروابط الضارة والتصيد الاحتيالي بلمسة واحدة
+          Scan URLs to detect phishing, malware, and suspicious links in seconds
         </p>
       </div>
 
       <div className="scanner">
-        <div className="scanner-label">أدخل الرابط</div>
-
         <div className="input-row">
           <input
             className="url-input"
@@ -107,14 +101,14 @@ function App() {
           />
           <button className="check-btn" onClick={handleCheck} disabled={loading}>
             {loading && <span className="spinner" />}
-            {loading ? 'جارِ الفحص…' : 'فحص'}
+            {loading ? 'Scanning…' : 'Scan'}
           </button>
         </div>
 
         <div className="quick-pills">
           {examples.map((ex) => (
             <button key={ex} className="pill" onClick={() => { setUrl(ex); setResult(null); setError(null) }}>
-              {ex.length > 26 ? ex.slice(0, 26) + '…' : ex}
+              {ex.length > 28 ? ex.slice(0, 28) + '…' : ex}
             </button>
           ))}
         </div>
@@ -125,9 +119,9 @@ function App() {
           ))}
         </div>
         <div className="score-labels">
-          <span className={`score-label${activeIdx >= 0 ? ' active safe' : ''}`}>آمن</span>
-          <span className={`score-label${activeIdx >= 1 ? ' active suspicious' : ''}`}>مشبوه</span>
-          <span className={`score-label${activeIdx >= 2 ? ' active danger' : ''}`}>خطر</span>
+          <span className={`score-label${activeIdx >= 0 ? ' active safe' : ''}`}>Safe</span>
+          <span className={`score-label${activeIdx >= 1 ? ' active suspicious' : ''}`}>Suspicious</span>
+          <span className={`score-label${activeIdx >= 2 ? ' active danger' : ''}`}>Danger</span>
         </div>
 
         {error && <div className="error-box">{error}</div>}
@@ -143,7 +137,7 @@ function App() {
               <div className="result-score-wrap">
                 <div className="score-badge">
                   {result.score}
-                  <small>نقطة</small>
+                  <small>pts</small>
                 </div>
               </div>
             </div>
@@ -160,26 +154,31 @@ function App() {
 
         <div className="bottom-bar">
           <div className="bottom-item">
-            <span className="bottom-glow" />
-            تحليل آلي
+            <span className="bottom-dot" />
+            Automated Analysis
           </div>
           <div className="bottom-item">
-            <span className="bottom-glow" />
-            لا نخزّن بيانات
+            <span className="bottom-dot" />
+            No Data Stored
           </div>
           <div className="bottom-item">
-            <span className="bottom-glow" />
-            نتائج فورية
+            <span className="bottom-dot" />
+            Instant Results
           </div>
           <div className="bottom-item">
-            <span className="bottom-glow" />
-            مجاني
+            <span className="bottom-dot" />
+            Free Forever
           </div>
         </div>
       </div>
 
       <div className="footer">
-        SafeGate &mdash; أداة فحص أمان الروابط
+        <div className="footer-brand">SafeGate</div>
+        <div className="footer-links">
+          Built with care by <a href="https://github.com/Alpha-Xteam" target="_blank" rel="noopener">Alpha-Xteam</a>
+          &nbsp;&middot;&nbsp;
+          <a href="https://it-hussien.netlify.app/" target="_blank" rel="noopener">my website</a>
+        </div>
       </div>
     </div>
   )
